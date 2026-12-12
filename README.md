@@ -3,7 +3,7 @@
 Turn your local shell history into a shareable "Wrapped"-style card, with nothing leaving your machine.
 
 ```
-git clone https://github.com/<you>/shell-wrapped && cd shell-wrapped
+git clone https://github.com/onewebwave-dev/shell-wrapped && cd shell-wrapped
 python shell_wrapped.py
 ```
 

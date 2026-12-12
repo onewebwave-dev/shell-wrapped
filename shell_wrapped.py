@@ -311,15 +311,21 @@ def compute_stats(entries, full=False):
     names = Counter()
     fulls = Counter()
     stamps = []
+    shown = {}  # lowercase name -> spelling as first typed, for display
     for ts, cmd in entries:
-        names[command_name(cmd)] += 1
+        name = command_name(cmd)
+        names[name] += 1
+        if name not in shown:
+            shown[name] = next((t for t in cmd.split() if not ENV_ASSIGN.match(t)), name)
         fulls[cmd] += 1
         if ts:
             stamps.append(ts)
+    top = names.most_common(5)
     s = {
         "total": len(entries),
         "unique": len(names),
-        "top": names.most_common(5),
+        "top": top,
+        "top_display": [(shown[n], c) for n, c in top],
         "typos": find_typos(names)[:3],
         "streak": longest_streak(datetime.fromtimestamp(t).date() for t in stamps)
         if stamps else None,
@@ -366,75 +372,108 @@ def text_report(s, sources):
 
 CSS = """
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{background:#0b0b10}
-body{min-height:100vh;display:flex;align-items:center;justify-content:center;
-font-family:"Segoe UI",system-ui,-apple-system,Helvetica,Arial,sans-serif;color:#f4f1ea;padding:24px}
-.card{width:1080px;max-width:100%;aspect-ratio:4/5;padding:72px 76px;border-radius:36px;
-background:#14121c;position:relative;overflow:hidden;display:flex;flex-direction:column;gap:40px}
-.card:before{content:"";position:absolute;inset:0;
-background:radial-gradient(circle at 100% 0%,#ff5a36 0,transparent 42%),
-radial-gradient(circle at 0% 100%,#2f6bff 0,transparent 45%);opacity:.55}
-.card>*{position:relative}
-.kicker{font:600 26px/1 ui-monospace,Consolas,Menlo,monospace;letter-spacing:.04em;color:#ffb199}
-h1{font-size:104px;line-height:.92;font-weight:900;letter-spacing:-.03em}
-.total{font-size:36px;font-weight:600;color:#d8d3c8}
-.total b{font-size:64px;color:#fff;font-weight:900}
-.grid{display:grid;grid-template-columns:1.15fr 1fr;gap:40px;flex:1}
-.label{font:600 22px/1.2 ui-monospace,Consolas,Menlo,monospace;color:#a8a2b5;margin-bottom:16px}
-ol{list-style:none;display:flex;flex-direction:column;gap:14px}
-li{display:flex;align-items:baseline;gap:18px;font-size:44px;font-weight:800}
-li .n{width:40px;color:#ff7a59;font-size:32px}
-li .c{font-family:ui-monospace,Consolas,Menlo,monospace;overflow:hidden;text-overflow:ellipsis;
-white-space:nowrap;max-width:360px}
-li .k{margin-left:auto;font-size:28px;font-weight:600;color:#a8a2b5}
-.stats{display:flex;flex-direction:column;gap:26px}
-.stat .v{font-size:40px;font-weight:800;line-height:1.1;word-break:break-word}
-.stat .v.mono{font-family:ui-monospace,Consolas,Menlo,monospace;font-size:32px}
-.verdict{font-size:46px;font-weight:800;line-height:1.15;border-top:3px solid #ff5a36;padding-top:32px}
-.foot{display:flex;justify-content:space-between;font:500 22px/1 ui-monospace,Consolas,Menlo,monospace;
-color:#8d879a}
+html,body{height:100%;background:#09080d}
+body{display:grid;place-items:center;padding:16px;color:#f5f2ec;
+font-family:"Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,Helvetica,Arial,sans-serif}
+.card{container-type:inline-size;position:relative;overflow:hidden;aspect-ratio:16/9;
+width:min(1200px,calc(100vw - 32px),calc((100vh - 32px) * 16 / 9));
+border-radius:2.4cqw;background:#121019;box-shadow:0 30px 80px rgba(0,0,0,.55);
+outline:1px solid rgba(255,255,255,.07);outline-offset:-1px}
+.glow{position:absolute;inset:0;pointer-events:none;
+background:radial-gradient(60% 80% at 100% 0%,rgba(255,94,58,.42),transparent 60%),
+radial-gradient(55% 75% at 0% 100%,rgba(64,105,255,.38),transparent 60%)}
+.in{position:relative;height:100%;padding:3.6cqw 4.2cqw 3cqw;display:grid;
+grid-template-columns:1.05fr 1fr;grid-template-rows:auto 1fr auto;column-gap:3.6cqw;row-gap:2.6cqw}
+.mono{font-family:ui-monospace,"Cascadia Mono",Consolas,Menlo,monospace}
+.head{grid-column:1/-1;display:flex;justify-content:space-between;align-items:flex-end}
+.kicker{font-size:1.3cqw;color:#ffab94;margin-bottom:.8cqw}
+h1{font-size:5.4cqw;line-height:.95;font-weight:900;letter-spacing:-.035em}
+h1 span{color:#ff7a59}
+.total{text-align:right}
+.total b{display:block;font-size:6.4cqw;line-height:.9;font-weight:900;letter-spacing:-.03em}
+.total small{font-size:1.45cqw;color:#bdb6c8}
+.label{font-size:1.05cqw;letter-spacing:.06em;text-transform:uppercase;color:#9a93a8;margin-bottom:1.2cqw}
+.bars{display:flex;flex-direction:column;gap:1.25cqw}
+.row .t{display:flex;align-items:baseline;gap:1cqw;font-size:1.85cqw;font-weight:700;margin-bottom:.45cqw}
+.row .i{color:#ff7a59;font-size:1.3cqw;width:1.4cqw}
+.row .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .c{font-size:1.35cqw;color:#bdb6c8;font-weight:600}
+.track{height:.75cqw;border-radius:1cqw;background:rgba(255,255,255,.07);margin-left:2.4cqw}
+.fill{height:100%;border-radius:1cqw;background:linear-gradient(90deg,#ff5a36,#ff9a6b)}
+.row:not(:first-child) .fill{background:linear-gradient(90deg,#5b7cff,#8fa6ff)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:1.3cqw}
+.tile{border-radius:1.5cqw;padding:1.5cqw 1.7cqw;background:rgba(255,255,255,.045);
+border:1px solid rgba(255,255,255,.08);display:flex;flex-direction:column;justify-content:space-between;min-width:0}
+.tile .label{margin:0}
+.tile .v{font-size:2.6cqw;font-weight:800;line-height:1.05;letter-spacing:-.02em;
+overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tile .v.sm{font-size:1.8cqw;white-space:normal}
+.tile .s{font-size:1.15cqw;color:#9a93a8;margin-top:.3cqw}
+.foot{grid-column:1/-1;display:flex;justify-content:space-between;align-items:flex-end;gap:3cqw;
+border-top:2px solid rgba(255,122,89,.55);padding-top:1.8cqw}
+.verdict{font-size:2.3cqw;font-weight:800;line-height:1.15;letter-spacing:-.01em}
+.brand{font-size:1.05cqw;color:#8a8398;white-space:nowrap;text-align:right;line-height:1.5}
 """
+
+
+def _tiles(s):
+    """Four (label, value, sub, small) tiles; fall back to count stats without timestamps."""
+    e = html.escape
+    tiles = []
+    if s["most_typed"]:
+        cmd, n = s["most_typed"]
+        tiles.append(("Most-typed", '<span class="mono">%s</span>' % e(cmd), "%sx" % format(n, ","),
+                      len(cmd) > 14))
+    if s["typos"]:
+        t, m, c = s["typos"][0]
+        more = len(s["typos"]) - 1
+        tiles.append(("Top typo", '<span class="mono">%s &rarr; %s</span>' % (e(t), e(m)),
+                      "%dx" % c + (" &middot; +%d more" % more if more else ""), False))
+    else:
+        tiles.append(("Typos", "None", "suspiciously clean", False))
+    if s["has_time"]:
+        tiles.append(("Longest streak", "%d day%s" % (s["streak"], "" if s["streak"] == 1 else "s"),
+                      "in a row", False))
+        n = s["night"]
+        tiles.append(("Latest night", n.strftime("%H:%M") if n else "None",
+                      e(n.strftime("%b %d, %Y")) if n else "you sleep. nice.", False))
+    else:
+        tiles.append(("Different tools", format(s["unique"], ","), "commands you reached for", False))
+        share = round(100 * s["top"][0][1] / s["total"]) if s["top"] else 0
+        tiles.append(("#1 share", "%d%%" % share,
+                      "of everything was <span class=\"mono\">%s</span>" % e(s["top_display"][0][0])
+                      if s["top"] else "", False))
+    return tiles[:4]
 
 
 def html_card(s):
     e = html.escape
+    peak = s["top"][0][1] if s["top"] else 1
     rows = "".join(
-        '<li><span class="n">{}</span><span class="c">{}</span><span class="k">{:,}</span></li>'
-        .format(i, e(name), count) for i, (name, count) in enumerate(s["top"], 1))
-    stats = []
-    if s["most_typed"]:
-        stats.append(("Most-typed command", "{} &times;{:,}".format(
-            e(s["most_typed"][0]), s["most_typed"][1]), True))
-    if s["typos"]:
-        stats.append(("Top typos", "<br>".join(
-            "{} &rarr; {}".format(e(t), e(m)) for t, m, _ in s["typos"]), True))
-    else:
-        stats.append(("Top typos", "None. Suspicious.", False))
-    if s["has_time"]:
-        stats.append(("Longest streak", "{} day{}".format(
-            s["streak"], "" if s["streak"] == 1 else "s"), False))
-        stats.append(("Latest night", e(s["night"].strftime("%H:%M · %b %d"))
-                      if s["night"] else "You sleep. Nice.", False))
-    stat_html = "".join(
-        '<div class="stat"><div class="label">{}</div><div class="v{}">{}</div></div>'
-        .format(e(label), " mono" if mono else "", value) for label, value, mono in stats)
+        '<div class="row"><div class="t"><span class="i mono">{i}</span>'
+        '<span class="n mono">{n}</span><span class="c">{c:,}</span></div>'
+        '<div class="track"><div class="fill" style="width:{w:.1f}%"></div></div></div>'
+        .format(i=i, n=e(name), c=count, w=max(4.0, 100.0 * count / peak))
+        for i, (name, count) in enumerate(s["top_display"], 1))
+    tiles = "".join(
+        '<div class="tile"><div class="label">{}</div><div><div class="v{}">{}</div>'
+        '<div class="s">{}</div></div></div>'.format(e(label), " sm" if small else "", value, sub)
+        for label, value, sub, small in _tiles(s))
     return """<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Shell Wrapped</title><style>{css}</style></head>
-<body><main class="card">
-<div class="kicker">$ shell-wrapped</div>
-<h1>Your terminal,<br>wrapped.</h1>
-<div class="total"><b>{total:,}</b> commands typed &middot; {unique:,} different tools</div>
-<div class="grid">
-<section><div class="label">Top 5 commands</div><ol>{rows}</ol></section>
-<section class="stats">{stats}</section>
-</div>
-<div class="verdict">&ldquo;{verdict}&rdquo;</div>
-<div class="foot"><span>generated locally &middot; nothing uploaded</span><span>shell-wrapped</span></div>
-</main></body></html>
+<body><main class="card"><div class="glow"></div><div class="in">
+<header class="head"><div><div class="kicker mono">$ shell-wrapped</div>
+<h1>Your terminal,<br><span>wrapped.</span></h1></div>
+<div class="total"><b>{total:,}</b><small>commands &middot; {unique:,} tools</small></div></header>
+<section><div class="label">Top 5 commands</div><div class="bars">{rows}</div></section>
+<section class="tiles">{tiles}</section>
+<footer class="foot"><div class="verdict">&ldquo;{verdict}&rdquo;</div>
+<div class="brand mono">made locally<br>nothing uploaded</div></footer>
+</div></main></body></html>
 """.format(css=CSS, total=s["total"], unique=s["unique"], rows=rows,
-           stats=stat_html, verdict=e(s["verdict"]))
+           tiles=tiles, verdict=e(s["verdict"]))
 
 
 # -------------------------------------------------------------------- cli ---

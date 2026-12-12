@@ -1,0 +1,9 @@
+shell-wrapped.html
+__pycache__/
+*.pyc
+.env
+.env.*
+*_history
+.bash_history
+.zsh_history
+ConsoleHost_history.txt

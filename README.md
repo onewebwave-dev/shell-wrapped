@@ -9,7 +9,7 @@ python shell_wrapped.py
 
 That's it: it prints a short summary in the terminal, writes `shell-wrapped.html` and opens it in your browser.
 
-![screenshot placeholder](docs/screenshot.png)
+![shell-wrapped terminal output](docs/screenshot.jpg)
 
 ## What it shows
 
